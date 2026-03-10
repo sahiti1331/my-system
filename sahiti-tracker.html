@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sahiti's System</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --ink: #1A1714;
+  --paper: #F7F3EE;
+  --warm: #EDE7DC;
+  --accent: #B85C3A;
+  --accent2: #D4896B;
+  --gold: #B8933A;
+  --sage: #6B8C7A;
+  --muted: #8A7D74;
+  --line: rgba(26,23,20,0.1);
+  --card: #FFFFFF;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans', sans-serif;
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:999;
+}
+
+/* TOP NAV */
+.topbar {
+  background: var(--ink);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  font-weight: 300;
+  color: var(--paper);
+  padding: 16px 24px 16px 0;
+  border-right: 1px solid rgba(255,255,255,0.1);
+  margin-right: 24px;
+  font-style: italic;
+}
+.nav-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 20px 20px;
+  border: none;
+  background: transparent;
+  color: rgba(247,243,238,0.45);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.nav-btn:hover { color: var(--paper); }
+.nav-btn.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+.topbar-date {
+  margin-left: auto;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: rgba(247,243,238,0.4);
+  letter-spacing: 0.08em;
+}
+
+/* VIEWS */
+.view { display:none; padding: 36px 32px; max-width: 1000px; margin: 0 auto; }
+.view.on { display:block; animation: rise 0.35s ease both; }
+@keyframes rise { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+/* PAGE TITLE */
+.page-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 36px;
+  font-weight: 300;
+  margin-bottom: 6px;
+}
+.page-title em { font-style: italic; color: var(--accent); }
+.page-sub { font-size: 12px; color: var(--muted); margin-bottom: 36px; font-weight: 300; }
+
+/* PROGRESS STRIP */
+.prog-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 36px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+.prog-label { font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+.prog-track { flex:1; height:3px; background:var(--line); border-radius:10px; overflow:hidden; }
+.prog-fill { height:100%; background: linear-gradient(90deg, var(--accent), var(--gold)); border-radius:10px; transition: width 0.5s cubic-bezier(.4,0,.2,1); width:0%; }
+.prog-pct { font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--accent); font-weight:500; white-space:nowrap; }
+
+/* SECTION */
+.section { margin-bottom: 40px; }
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.section-title { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:400; }
+.section-meta { font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:0.15em; text-transform:uppercase; color:var(--muted); }
+.section-rule { width:100%; height:1px; background:var(--line); margin-bottom:14px; }
+
+/* TASK */
+.task {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  gap: 14px;
+  align-items: start;
+  padding: 13px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-bottom: 1px solid var(--line);
+}
+.task:last-child { border-bottom: none; }
+.task:hover { background: rgba(184,92,58,0.04); }
+.task.done { opacity: 0.36; }
+.task.done .task-main { text-decoration: line-through; }
+.cb {
+  width: 14px; height: 14px;
+  border: 1px solid rgba(26,23,20,0.2);
+  border-radius: 3px;
+  margin-top: 2px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.task.done .cb { background: var(--accent); border-color: var(--accent); }
+.tick { display:none; color:#fff; font-size:9px; }
+.task.done .tick { display:block; }
+.task-main { font-size: 13.5px; line-height: 1.45; }
+.task-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-style: italic; line-height: 1.5; }
+.task-tag { font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-top:2px; white-space:nowrap; }
+.tag-w { color: var(--accent); }
+.tag-c { color: var(--gold); }
+.tag-h { color: var(--sage); }
+.tag-r { color: var(--muted); }
+
+/* DAY LABEL (weekly) */
+.day-lbl { font-family:'Cormorant Garamond',serif; font-size:17px; font-style:italic; color:var(--ink); opacity:0.55; margin: 28px 0 6px 10px; }
+.day-lbl:first-child { margin-top:0; }
+
+/* CHARTS PAGE */
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 0; }
+@media(max-width:680px){ .charts-grid { grid-template-columns: 1fr; } }
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+}
+.chart-card.wide { grid-column: 1 / -1; }
+.chart-title { font-family:'Cormorant Garamond',serif; font-size:18px; font-weight:400; margin-bottom:4px; }
+.chart-sub { font-size:11px; color:var(--muted); margin-bottom:20px; }
+canvas { max-height: 220px; }
+.wide canvas { max-height: 180px; }
+
+/* CALENDAR */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 12px;
+}
+.cal-day-head {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--muted);
+  text-align:center;
+  padding-bottom:4px;
+}
+.cal-cell {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  color:var(--muted);
+  background: var(--warm);
+  position: relative;
+  gap: 2px;
+}
+.cal-cell.today { border: 1.5px solid var(--accent); color: var(--ink); }
+.cal-cell.empty { background: transparent; }
+.cal-dot { width:4px; height:4px; border-radius:50%; }
+.dot-w { background: var(--accent); }
+.dot-r { background: var(--gold); }
+.dot-g { background: var(--sage); }
+
+/* STREAKS */
+.streak-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.streak-row:last-child { border:none; }
+.streak-name { font-size:13px; }
+.streak-val {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:20px;
+  color:var(--accent);
+  font-weight:500;
+}
+.streak-unit { font-size:10px; color:var(--muted); margin-left:4px; }
+
+/* MONTHLY CARDS */
+.monthly-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+@media(max-width:600px){ .monthly-stats { grid-template-columns: 1fr 1fr; } }
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+}
+.stat-num { font-family:'Cormorant Garamond',serif; font-size:38px; font-weight:300; color:var(--accent); line-height:1; }
+.stat-label { font-size:11px; color:var(--muted); margin-top:4px; }
+
+/* RESET BTN */
+.reset-btn {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  padding:8px 16px;
+  border:1px solid var(--line);
+  background:transparent;
+  color:var(--muted);
+  border-radius:5px;
+  cursor:pointer;
+  margin-top:28px;
+  transition:all 0.2s;
+}
+.reset-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+/* SAVE INDICATOR */
+.save-pill {
+  position:fixed;
+  bottom:24px;
+  right:24px;
+  background:var(--ink);
+  color:var(--paper);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  letter-spacing:0.1em;
+  padding:8px 16px;
+  border-radius:20px;
+  opacity:0;
+  transition:opacity 0.3s;
+  z-index:200;
+}
+.save-pill.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="topbar-title">The System</span>
+  <button class="nav-btn active" onclick="go('daily',this)">Daily</button>
+  <button class="nav-btn" onclick="go('weekly',this)">Weekly</button>
+  <button class="nav-btn" onclick="go('monthly',this)">Monthly</button>
+  <button class="nav-btn" onclick="go('charts',this)">Charts</button>
+  <span class="topbar-date" id="today-label"></span>
+</div>
+
+<div class="save-pill" id="save-pill">Saved ✓</div>
+
+<!-- ════════════════ DAILY ════════════════ -->
+<div class="view on" id="daily">
+  <p class="page-title">Daily <em>System</em></p>
+  <p class="page-sub">Resets automatically every day at midnight.</p>
+
+  <div class="prog-strip">
+    <span class="prog-label">Today</span>
+    <div class="prog-track"><div class="prog-fill" id="d-fill"></div></div>
+    <span class="prog-pct" id="d-pct">0%</span>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">Morning</span><span class="section-meta">before work</span></div>
+    <div class="section-rule"></div>
+    <div class="task" data-id="d-water" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Water — before coffee, before phone</p></div><span class="task-tag tag-h">health</span></div>
+    <div class="task" data-id="d-pages" data-cat="writing" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Morning pages — right after waking</p><p class="task-sub">3 pages. This is your journaling. Nothing else needed.</p></div><span class="task-tag tag-w">writing</span></div>
+    <div class="task" data-id="d-sun" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">10 mins sunlight within first hour</p></div><span class="task-tag tag-h">health</span></div>
+    <div class="task" data-id="d-nophone" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">No phone for 30 mins after waking</p><p class="task-sub">Morning pages fills this window.</p></div><span class="task-tag tag-h">health</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">Work Hours</span><span class="section-meta">client work</span></div>
+    <div class="section-rule"></div>
+    <div class="task" data-id="d-client" data-cat="work" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Client work — focused block</p><p class="task-sub">One client at a time.</p></div><span class="task-tag tag-c">work</span></div>
+    <div class="task" data-id="d-eat" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Eat three times — one meal with protein</p></div><span class="task-tag tag-h">health</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">After Work</span><span class="section-meta">gym + writing or rest</span></div>
+    <div class="section-rule"></div>
+    <div class="task" data-id="d-gym" data-cat="gym" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Gym — strength or movement</p><p class="task-sub">4–5x per week. Walk counts.</p></div><span class="task-tag tag-h">health</span></div>
+    <div class="task" data-id="d-evening" data-cat="writing" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Writing / Reading / Rest evening</p><p class="task-sub">See weekly for which day is which.</p></div><span class="task-tag tag-w">writing</span></div>
+    <div class="task" data-id="d-stop" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Hard stop — work ends, you're off</p></div><span class="task-tag tag-r">rest</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">Night</span><span class="section-meta">wind down</span></div>
+    <div class="section-rule"></div>
+    <div class="task" data-id="d-skin" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Skin + body care routine</p></div><span class="task-tag tag-h">health</span></div>
+    <div class="task" data-id="d-wind" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Wind-down ritual — same 2–3 things, no phone</p></div><span class="task-tag tag-r">rest</span></div>
+    <div class="task" data-id="d-sleep" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Sleep 7–8 hours — fixed wake time</p></div><span class="task-tag tag-h">health</span></div>
+  </div>
+</div>
+
+<!-- ════════════════ WEEKLY ════════════════ -->
+<div class="view" id="weekly">
+  <p class="page-title">Weekly <em>Shape</em></p>
+  <p class="page-sub">Auto-resets every Monday morning.</p>
+
+  <div class="prog-strip">
+    <span class="prog-label">This Week</span>
+    <div class="prog-track"><div class="prog-fill" id="w-fill"></div></div>
+    <span class="prog-pct" id="w-pct">0%</span>
+  </div>
+
+  <p class="day-lbl">Monday</p>
+  <div class="task" data-id="w-mon-write" data-cat="writing" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Writing evening — personal essays or magazine pieces</p><p class="task-sub">Your writing. Not client work. 45–60 mins.</p></div><span class="task-tag tag-w">writing</span></div>
+  <div class="task" data-id="w-mon-gym" data-cat="gym" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Gym after work</p></div><span class="task-tag tag-h">health</span></div>
+
+  <p class="day-lbl">Tuesday</p>
+  <div class="task" data-id="w-tue-read" data-cat="reading" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Reading evening — a book, not articles</p></div><span class="task-tag tag-c">reading</span></div>
+  <div class="task" data-id="w-tue-gym" data-cat="gym" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Gym after work</p></div><span class="task-tag tag-h">health</span></div>
+
+  <p class="day-lbl">Wednesday</p>
+  <div class="task" data-id="w-wed-write" data-cat="writing" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Writing evening — pitch drafting or magazine piece</p></div><span class="task-tag tag-w">writing</span></div>
+  <div class="task" data-id="w-wed-gym" data-cat="gym" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Gym after work</p></div><span class="task-tag tag-h">health</span></div>
+
+  <p class="day-lbl">Thursday</p>
+  <div class="task" data-id="w-thu-read" data-cat="reading" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Reading evening — second reading day</p></div><span class="task-tag tag-c">reading</span></div>
+  <div class="task" data-id="w-thu-gym" data-cat="gym" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Gym after work</p></div><span class="task-tag tag-h">health</span></div>
+
+  <p class="day-lbl">Friday</p>
+  <div class="task" data-id="w-fri-rest" data-cat="rest" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Rest evening — no writing, no work</p><p class="task-sub">TV, sitcom, nothing useful. You earned it.</p></div><span class="task-tag tag-r">rest</span></div>
+  <div class="task" data-id="w-fri-social" data-cat="rest" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Social contact — dinner, call, people</p></div><span class="task-tag tag-r">rest</span></div>
+
+  <p class="day-lbl">Saturday</p>
+  <div class="task" data-id="w-sat-slow" data-cat="rest" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Slow morning — no alarm if possible</p></div><span class="task-tag tag-r">rest</span></div>
+  <div class="task" data-id="w-sat-rw" data-cat="writing" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Reading + writing — both</p><p class="task-sub">Morning: reading. Afternoon: writing. No client work.</p></div><span class="task-tag tag-w">writing</span></div>
+  <div class="task" data-id="w-sat-photo" data-cat="writing" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Photography walk — purposeful, no brief, just yours</p></div><span class="task-tag tag-w">personal</span></div>
+
+  <p class="day-lbl">Sunday</p>
+  <div class="task" data-id="w-sun-write" data-cat="writing" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Writing-heavy day — pitch email finalized here</p></div><span class="task-tag tag-w">writing</span></div>
+  <div class="task" data-id="w-sun-reset" data-cat="rest" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Weekly reset — 30 mins max</p><p class="task-sub">What worked. What didn't. What's coming.</p></div><span class="task-tag tag-c">review</span></div>
+  <div class="task" data-id="w-sun-cook" data-cat="rest" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Cook one meal you actually enjoy making</p></div><span class="task-tag tag-r">rest</span></div>
+</div>
+
+<!-- ════════════════ MONTHLY ════════════════ -->
+<div class="view" id="monthly">
+  <p class="page-title">Monthly <em>Audit</em></p>
+  <p class="page-sub">Last Sunday of every month. Resets on the 1st.</p>
+
+  <div class="prog-strip">
+    <span class="prog-label">This Month</span>
+    <div class="prog-track"><div class="prog-fill" id="m-fill"></div></div>
+    <span class="prog-pct" id="m-pct">0%</span>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">Career — Phase 1</span><span class="section-meta">the pitch is everything</span></div>
+    <div class="section-rule"></div>
+    <div class="task" data-id="m-pitch" data-cat="career" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Send 1 pitch to a publication</p><p class="task-sub">Scroll.in → The Hindu Open Page → Feminism in India → LiveWire</p></div><span class="task-tag tag-c">career</span></div>
+    <div class="task" data-id="m-tracker" data-cat="career" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Update pitch tracker — sent / pending / rejected / accepted</p></div><span class="task-tag tag-c">career</span></div>
+    <div class="task" data-id="m-poems" data-cat="career" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Submit 2 poems to literary magazines</p><p class="task-sub">Rejections are data, not verdicts.</p></div><span class="task-tag tag-c">career</span></div>
+    <div class="task" data-id="m-linkedin" data-cat="career" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">LinkedIn — 8 posts this month</p></div><span class="task-tag tag-c">career</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">Writing Progress</span></div>
+    <div class="section-rule"></div>
+    <div class="task" data-id="m-book" data-cat="reading" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Read 1 book — or finish the one you started</p></div><span class="task-tag tag-c">reading</span></div>
+    <div class="task" data-id="m-personal" data-cat="writing" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Write 1 personal piece — not for work, not for anyone</p></div><span class="task-tag tag-w">writing</span></div>
+    <div class="task" data-id="m-outline" data-cat="writing" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">30 mins on book outline</p><p class="task-sub">No pressure to write. Just organise thoughts.</p></div><span class="task-tag tag-w">writing</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">Monthly Audit</span></div>
+    <div class="section-rule"></div>
+    <div class="task" data-id="m-body" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Full body check-in — energy, mood, physical patterns</p></div><span class="task-tag tag-h">health</span></div>
+    <div class="task" data-id="m-finance" data-cat="career" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Financial check-in — what came in, what went out</p></div><span class="task-tag tag-c">finance</span></div>
+    <div class="task" data-id="m-system" data-cat="rest" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Review the system — what's slipping, what needs adjusting</p></div><span class="task-tag tag-r">review</span></div>
+    <div class="task" data-id="m-restock" data-cat="health" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Restock — supplements, skincare, anything that ran out</p></div><span class="task-tag tag-h">health</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">Life with Texture</span></div>
+    <div class="section-rule"></div>
+    <div class="task" data-id="m-outing" data-cat="rest" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">One outing just for you — museum, market, café, park</p></div><span class="task-tag tag-r">life</span></div>
+    <div class="task" data-id="m-reach" data-cat="rest" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Reach out to someone you've been meaning to contact</p></div><span class="task-tag tag-r">life</span></div>
+    <div class="task" data-id="m-goal" data-cat="career" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">One thing toward a bigger goal — residency, book, photography</p></div><span class="task-tag tag-c">career</span></div>
+    <div class="task" data-id="m-declutter" data-cat="rest" onclick="tick(this)"><div class="cb"><span class="tick">✓</span></div><div><p class="task-main">Declutter one area — physical or digital</p></div><span class="task-tag tag-r">life</span></div>
+  </div>
+</div>
+
+<!-- ════════════════ CHARTS ════════════════ -->
+<div class="view" id="charts">
+  <p class="page-title">Charts & <em>Progress</em></p>
+  <p class="page-sub">Built from everything you've tracked so far.</p>
+
+  <div class="monthly-stats">
+    <div class="stat-card"><div class="stat-num" id="stat-days">0</div><div class="stat-label">Days tracked</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-avg">0%</div><div class="stat-label">Avg daily completion</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-streak">0</div><div class="stat-label">Current daily streak</div></div>
+  </div>
+
+  <div class="charts-grid">
+
+    <div class="chart-card wide">
+      <p class="chart-title">Daily Completion</p>
+      <p class="chart-sub">% of daily tasks done each day — last 30 days</p>
+      <canvas id="chart-daily"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <p class="chart-title">Category Breakdown</p>
+      <p class="chart-sub">Which habits you skip most</p>
+      <canvas id="chart-skip"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <p class="chart-title">Weekly Streaks</p>
+      <p class="chart-sub">Consistency by category</p>
+      <canvas id="chart-streak"></canvas>
+    </div>
+
+    <div class="chart-card wide">
+      <p class="chart-title">Activity Calendar</p>
+      <p class="chart-sub">
+        <span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;"><span style="width:8px;height:8px;border-radius:50%;background:#B85C3A;display:inline-block"></span> Writing</span>
+        <span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;"><span style="width:8px;height:8px;border-radius:50%;background:#B8933A;display:inline-block"></span> Reading</span>
+        <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#6B8C7A;display:inline-block"></span> Gym</span>
+      </p>
+      <div class="cal-grid" id="calendar"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════
+// STORAGE
+// ══════════════════════════════
+const S = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); flashSave(); }
+};
+
+function flashSave() {
+  const p = document.getElementById('save-pill');
+  p.classList.add('show');
+  clearTimeout(p._t);
+  p._t = setTimeout(() => p.classList.remove('show'), 1500);
+}
+
+// ══════════════════════════════
+// DATE UTILS
+// ══════════════════════════════
+function todayKey() { return new Date().toISOString().split('T')[0]; }
+function weekKey() {
+  const d = new Date();
+  const day = d.getDay(); // 0=Sun
+  const diff = (day === 0) ? -6 : 1 - day; // Monday
+  const mon = new Date(d);
+  mon.setDate(d.getDate() + diff);
+  return mon.toISOString().split('T')[0];
+}
+function monthKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+
+function formatDate(d) {
+  return d.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
+}
+
+document.getElementById('today-label').textContent = formatDate(new Date());
+
+// ══════════════════════════════
+// TASK STATE
+// ══════════════════════════════
+// State structure: { daily: { [dateKey]: {taskId: bool} }, weekly: {[weekKey]: {taskId:bool}}, monthly: {[monthKey]: {taskId:bool}} }
+function getState(view) {
+  const all = S.get('state') || {};
+  const key = getKey(view);
+  if (!all[view]) all[view] = {};
+  if (!all[view][key]) all[view][key] = {};
+  return all[view][key];
+}
+function getKey(view) {
+  if (view === 'daily') return todayKey();
+  if (view === 'weekly') return weekKey();
+  if (view === 'monthly') return monthKey();
+}
+function saveState(view, state) {
+  const all = S.get('state') || {};
+  const key = getKey(view);
+  if (!all[view]) all[view] = {};
+  all[view][key] = state;
+  S.set('state', all);
+  // Also log history
+  logHistory(view, state);
+}
+function logHistory(view, state) {
+  if (view !== 'daily') return;
+  const hist = S.get('history') || {};
+  const key = todayKey();
+  const tasks = document.querySelectorAll('#daily .task');
+  const total = tasks.length;
+  const done = Object.values(state).filter(Boolean).length;
+  hist[key] = { pct: total ? Math.round(done/total*100) : 0, cats: state };
+  S.set('history', hist);
+}
+
+// Detect categories per task
+function getCatData() {
+  const hist = S.get('history') || {};
+  const cats = { writing:0, reading:0, gym:0, health:0, work:0, rest:0, career:0 };
+  const totals = { writing:0, reading:0, gym:0, health:0, work:0, rest:0, career:0 };
+  Object.values(hist).forEach(day => {
+    if (!day.cats) return;
+    Object.entries(day.cats).forEach(([id, done]) => {
+      const el = document.querySelector(`[data-id="${id}"]`);
+      if (!el) return;
+      const cat = el.dataset.cat;
+      if (cat in cats) {
+        totals[cat]++;
+        if (done) cats[cat]++;
+      }
+    });
+  });
+  return { cats, totals };
+}
+
+// ══════════════════════════════
+// RENDER TASKS
+// ══════════════════════════════
+function renderView(view) {
+  const state = getState(view);
+  const tasks = document.querySelectorAll(`#${view} .task`);
+  tasks.forEach(t => {
+    const id = t.dataset.id;
+    t.classList.toggle('done', !!state[id]);
+  });
+  updateBar(view);
+}
+
+function tick(el) {
+  const view = el.closest('.view').id;
+  const id = el.dataset.id;
+  const state = getState(view);
+  state[id] = !state[id];
+  el.classList.toggle('done', state[id]);
+  saveState(view, state);
+  updateBar(view);
+  if (view === 'charts') return;
+}
+
+function updateBar(view) {
+  const tasks = document.querySelectorAll(`#${view} .task`);
+  const done = document.querySelectorAll(`#${view} .task.done`);
+  const pct = tasks.length ? Math.round(done.length / tasks.length * 100) : 0;
+  const fill = document.getElementById(view[0] + '-fill');
+  const label = document.getElementById(view[0] + '-pct');
+  if (fill) fill.style.width = pct + '%';
+  if (label) label.textContent = pct + '%';
+}
+
+// ══════════════════════════════
+// NAV
+// ══════════════════════════════
+function go(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('on');
+  btn.classList.add('active');
+  if (id === 'charts') buildCharts();
+}
+
+// ══════════════════════════════
+// CHARTS
+// ══════════════════════════════
+let chartInstances = {};
+
+function buildCharts() {
+  const hist = S.get('history') || {};
+  const state = S.get('state') || {};
+
+  // — Daily completion line chart —
+  const days = [];
+  const pcts = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = d.toISOString().split('T')[0];
+    days.push(d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}));
+    pcts.push(hist[k] ? hist[k].pct : null);
+  }
+
+  destroyChart('chart-daily');
+  chartInstances['chart-daily'] = new Chart(document.getElementById('chart-daily'), {
+    type: 'line',
+    data: {
+      labels: days,
+      datasets: [{
+        data: pcts,
+        borderColor: '#B85C3A',
+        backgroundColor: 'rgba(184,92,58,0.08)',
+        pointBackgroundColor: '#B85C3A',
+        pointRadius: 3,
+        tension: 0.4,
+        fill: true,
+        spanGaps: true
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { callback: v => v+'%', font:{family:'IBM Plex Mono',size:10}, color:'#8A7D74' }, grid:{color:'rgba(26,23,20,0.06)'} },
+        x: { ticks: { font:{family:'IBM Plex Mono',size:9}, color:'#8A7D74', maxTicksLimit:8 }, grid:{display:false} }
+      }
+    }
+  });
+
+  // — Skip chart (donut) —
+  const { cats, totals } = getCatData();
+  const skipLabels = [];
+  const skipData = [];
+  const skipColors = ['#B85C3A','#B8933A','#6B8C7A','#8A7D74','#C4973A','#D4896B'];
+  const catMap = { writing:'Writing', reading:'Reading', gym:'Gym', health:'Health', work:'Work', rest:'Rest' };
+  Object.entries(totals).forEach(([cat, total]) => {
+    if (total === 0) return;
+    const skipped = total - (cats[cat] || 0);
+    skipLabels.push(catMap[cat] || cat);
+    skipData.push(skipped);
+  });
+
+  destroyChart('chart-skip');
+  chartInstances['chart-skip'] = new Chart(document.getElementById('chart-skip'), {
+    type: 'doughnut',
+    data: {
+      labels: skipLabels.length ? skipLabels : ['No data yet'],
+      datasets: [{ data: skipData.length ? skipData : [1], backgroundColor: skipColors, borderWidth: 0 }]
+    },
+    options: {
+      plugins: {
+        legend: { position:'right', labels:{ font:{family:'IBM Plex Mono',size:9}, color:'#8A7D74', boxWidth:10 } }
+      },
+      cutout: '65%'
+    }
+  });
+
+  // — Streak bar chart by category —
+  const streakLabels = ['Writing','Reading','Gym','Health'];
+  const streakData = ['writing','reading','gym','health'].map(cat => {
+    let streak = 0;
+    for (let i = 0; i < 30; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const k = d.toISOString().split('T')[0];
+      if (!hist[k] || !hist[k].cats) break;
+      const catDone = Object.entries(hist[k].cats).some(([id, done]) => {
+        const el = document.querySelector(`[data-id="${id}"]`);
+        return done && el && el.dataset.cat === cat;
+      });
+      if (catDone) streak++;
+      else break;
+    }
+    return streak;
+  });
+
+  destroyChart('chart-streak');
+  chartInstances['chart-streak'] = new Chart(document.getElementById('chart-streak'), {
+    type: 'bar',
+    data: {
+      labels: streakLabels,
+      datasets: [{
+        data: streakData,
+        backgroundColor: ['#B85C3A','#B8933A','#6B8C7A','#8A7D74'],
+        borderRadius: 6,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      plugins: { legend:{ display:false } },
+      scales: {
+        y: { ticks:{ font:{family:'IBM Plex Mono',size:10}, color:'#8A7D74' }, grid:{color:'rgba(26,23,20,0.06)'} },
+        x: { ticks:{ font:{family:'IBM Plex Mono',size:10}, color:'#8A7D74' }, grid:{display:false} }
+      }
+    }
+  });
+
+  // — Stats —
+  const days2 = Object.keys(hist);
+  document.getElementById('stat-days').textContent = days2.length;
+  const avg = days2.length ? Math.round(days2.reduce((a,k)=>a+(hist[k].pct||0),0)/days2.length) : 0;
+  document.getElementById('stat-avg').textContent = avg + '%';
+
+  // streak calc
+  let streak = 0;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const k = d.toISOString().split('T')[0];
+    if (hist[k] && hist[k].pct > 0) streak++;
+    else break;
+  }
+  document.getElementById('stat-streak').textContent = streak;
+
+  // — Calendar —
+  buildCalendar();
+}
+
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function buildCalendar() {
+  const hist = S.get('history') || {};
+  const allState = S.get('state') || {};
+  const cal = document.getElementById('calendar');
+  cal.innerHTML = '';
+
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => {
+    const h = document.createElement('div');
+    h.className = 'cal-day-head';
+    h.textContent = d;
+    cal.appendChild(h);
+  });
+
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) {
+    const e = document.createElement('div');
+    e.className = 'cal-cell empty';
+    cal.appendChild(e);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, month, d);
+    const key = date.toISOString().split('T')[0];
+    const cell = document.createElement('div');
+    const isToday = key === todayKey();
+    cell.className = 'cal-cell' + (isToday ? ' today' : '');
+    cell.innerHTML = `<span>${d}</span>`;
+
+    // Check what happened this day
+    const dayHist = hist[key];
+    const dayState = allState.daily && allState.daily[key] ? allState.daily[key] : {};
+
+    if (dayHist || Object.keys(dayState).length) {
+      // writing
+      const wroteSomething = Object.entries(dayState).some(([id, done]) => {
+        const el = document.querySelector(`[data-id="${id}"]`);
+        return done && el && (el.dataset.cat === 'writing');
+      });
+      const readSomething = Object.entries(dayState).some(([id, done]) => {
+        const el = document.querySelector(`[data-id="${id}"]`);
+        return done && el && el.dataset.cat === 'reading';
+      });
+      const gymDone = Object.entries(dayState).some(([id, done]) => {
+        const el = document.querySelector(`[data-id="${id}"]`);
+        return done && el && el.dataset.cat === 'gym';
+      });
+
+      const dots = document.createElement('div');
+      dots.style.cssText = 'display:flex;gap:2px;';
+      if (wroteSomething) { const d=document.createElement('div'); d.className='cal-dot dot-w'; dots.appendChild(d); }
+      if (readSomething)  { const d=document.createElement('div'); d.className='cal-dot dot-r'; dots.appendChild(d); }
+      if (gymDone)        { const d=document.createElement('div'); d.className='cal-dot dot-g'; dots.appendChild(d); }
+      if (dots.children.length) cell.appendChild(dots);
+    }
+
+    cal.appendChild(cell);
+  }
+}
+
+// ══════════════════════════════
+// AUTO RESET CHECK
+// ══════════════════════════════
+function checkAutoReset() {
+  const all = S.get('state') || {};
+
+  // Daily: auto-resets — just uses today's key, so it's always fresh
+  // Weekly: check if current week key matches stored
+  const storedWeek = S.get('last-week');
+  const curWeek = weekKey();
+  if (storedWeek && storedWeek !== curWeek) {
+    // New week — old data stays in history, new week starts fresh (already handled by key)
+  }
+  S.set('last-week', curWeek);
+
+  // Monthly
+  const storedMonth = S.get('last-month');
+  const curMonth = monthKey();
+  S.set('last-month', curMonth);
+}
+
+// ══════════════════════════════
+// INIT
+// ══════════════════════════════
+checkAutoReset();
+renderView('daily');
+renderView('weekly');
+renderView('monthly');
+</script>
+</body>
+</html>
